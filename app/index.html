@@ -385,14 +385,22 @@ function scopeIds(){
 
 /* ---- distractors that are actually tempting ---- */
 function pat(jp){let s='';for(const ch of k2h(jp)){if(KAN.test(ch)){if(!s.endsWith('.+'))s+='.+'}else if(/[぀-ゟー]/.test(ch))s+=ch;else s+='.*'}return new RegExp('^'+s+'$')}
-function distract(t,kind,n=3){
+/* part of speech from the Korean meaning: v = verb/adjective (~다), o = adverb/mimetic, n = noun (incl. ~함) */
+function posOf(jp,kr){
+  const g=kr.replace(/\([^)]*\)|（[^）]*）/g,'').split(/[,，、\/;·]/)[0].trim().replace(/\.$/,'');
+  if(/다$/.test(g))return'v';
+  if(/^([぀-ゟ]{2})\1$/.test(jp)||(/[぀-ゟ]$/.test(jp)&&/(히|게|껏|듯|듯이|곧|에|로)$/.test(g)))return'o';
+  return'n';
+}
+function distract(t,kind,n=3,anyPos){
   const tp=kind==='reading'?pat(t.jp):null,seen=new Set(),out=[];
   const last=t.jp.slice(-1);
-  for(let i=0;i<240;i++){
+  for(let i=0;i<(anyPos?240:480);i++){
     const c=A[Math.random()*A.length|0];
     if(c.id===t.id||c.jp===t.jp||c.kr===t.kr||seen.has(c.id))continue;
     if(c.tok.some(x=>t.tok.includes(x)))continue;
     if(kind==='reading'&&(!c.f||c.f===t.f))continue;
+    if(!anyPos&&c.p!==t.p)continue;
     seen.add(c.id);
     let sc=Math.random();
     if(kind==='reading'){if(tp.test(k2h(c.f)))sc+=4;if(Math.abs(c.f.length-t.f.length)<=1)sc+=1}
@@ -402,6 +410,7 @@ function distract(t,kind,n=3){
   out.sort((a,b)=>b[0]-a[0]);
   const res=[],labels=new Set([kind==='reading'?t.f:kind==='meaning'?t.kr:t.jp]);
   for(const [,c] of out){const l=kind==='reading'?c.f:kind==='meaning'?c.kr:c.jp;if(labels.has(l))continue;labels.add(l);res.push(c);if(res.length===n)break}
+  if(res.length<n&&!anyPos){for(const c of distract(t,kind,n,true)){if(res.length===n)break;if(!res.some(x=>x.id===c.id))res.push(c)}}
   return res;
 }
 function makeQ(id){
@@ -679,7 +688,7 @@ $('#more').addEventListener('click',()=>{lmax+=80;listHTML()});
 
 /* ---- boot ---- */
 fetch('vocab.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(raw=>{
-  W=raw.map((a,id)=>({id,jp:a[0],f:a[1]||'',kr:a[2],ej:a[3]||'',ek:a[4]||'',bs:a[5],bl:a[6],g:a[7],fl:a[8],src:a[9],tok:a[2].split(/[,，、/·()（）]/).map(s=>s.trim()).filter(Boolean)}));
+  W=raw.map((a,id)=>({id,jp:a[0],f:a[1]||'',kr:a[2],ej:a[3]||'',ek:a[4]||'',bs:a[5],bl:a[6],g:a[7],fl:a[8],src:a[9],p:posOf(a[0],a[2]),tok:a[2].split(/[,，、/·()（）]/).map(s=>s.trim()).filter(Boolean)}));
   A=W.filter(w=>w.jp);
   for(const w of A)(byG[w.g]=byG[w.g]||[]).push(w.id);
   G=Object.keys(byG).sort((a,b)=>CHO.indexOf(a)-CHO.indexOf(b));
