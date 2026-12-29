@@ -219,6 +219,30 @@ html:not([data-tab=prog]) #pProg,html:not([data-tab=list]) #pList,html[data-tab=
 .word{padding:14px 0 12px}
 .grades{margin-top:14px}
 }
+/* A4 print sheet: one set (30 words) per page */
+.prt{min-height:40px;padding:6px 14px;font-size:14px}
+#printArea{display:none}
+#printArea.measure{display:block;position:absolute;left:-10000px;top:0;width:190mm;visibility:hidden}
+#printArea,#printArea.measure{color:#000;background:#fff;font-family:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;line-height:1.32}
+#printArea header{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1.5pt solid #000;padding-bottom:1.5mm;margin-bottom:2.5mm}
+#printArea header b{font-size:15pt}
+#printArea header span{font-size:8.5pt;color:#444}
+#printArea ol{margin:0;padding:0;list-style:none;columns:2;column-gap:7mm;counter-reset:pn}
+#printArea li{break-inside:avoid;padding:1.2mm 0 1.4mm;border-bottom:.5pt solid #bbb;counter-increment:pn}
+#printArea .pw{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 2mm}
+#printArea .pw::before{content:counter(pn);font-size:.8em;color:#666;min-width:4.5mm}
+#printArea .pw b{font-size:1.25em;font-family:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif}
+#printArea .pf{color:#333;font-family:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif}
+#printArea .pk{font-weight:700;margin-left:auto;text-align:right}
+#printArea .pe{padding-left:6.5mm;font-family:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif}
+#printArea .pek{padding-left:6.5mm;color:#444}
+#printArea mark{background:none;font-weight:700;text-decoration:underline;padding:0}
+@page{size:A4;margin:10mm}
+@media print{
+  html,body{background:#fff!important}
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block!important;position:static;visibility:visible;width:auto}
+}
 @media(prefers-reduced-motion:reduce){.sheet{transition:none}.tile.bad,.playing,.card.in-l,.card.in-r{animation:none}}
 </style>
 </head>
@@ -238,6 +262,7 @@ html:not([data-tab=prog]) #pProg,html:not([data-tab=list]) #pList,html[data-tab=
         <button data-scope="today">오늘의 학습</button><button data-scope="set">세트별</button><button data-scope="wrong">오답노트 <span id="nW">0</span></button><button data-scope="star">즐겨찾기 <span id="nS">0</span></button>
       </div>
       <select id="ssel" aria-label="세트"></select>
+      <button class="btn prt" id="prt" data-act="print" hidden>A4 인쇄</button>
     </div>
     <section id="stage" aria-live="polite"><div class="sum"><h3>단어장을 펼치는 중</h3><p>엑셀에서 정리한 단어를 불러오고 있어요.</p></div></section>
     <nav class="tabs" id="tabs" aria-label="아래 내용"><button data-tab="today">오늘</button><button data-tab="prog">진도</button><button data-tab="list">단어장</button></nav>
@@ -277,6 +302,7 @@ html:not([data-tab=prog]) #pProg,html:not([data-tab=list]) #pList,html[data-tab=
 </section>
 
 <div id="toast" role="status" hidden></div>
+<div id="printArea" aria-hidden="true"></div>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -563,11 +589,23 @@ function refresh(){
   $('#week').innerHTML=[6,5,4,3,2,1,0].map(i=>{const n=setsOn(t-i);return`<div title="${n}세트"><i class="${n>=goal?'hit':''}" style="height:${Math.min(100,n/goal*100)}%"></i>${i?DAYS[(wd-i+7)%7]:'오늘'}</div>`}).join('');
   $('#gmap').innerHTML=G.map(g=>{const ids=byG[g];let m=0,l=0;for(const i of ids){const r=S.r[i];if(r){if(r[0]>=5)m++;else l++}}const n=ids.length;return`<div class="gr"><b>${g}</b><span class="gbar"><i style="width:${m/n*100}%"></i><i style="width:${l/n*100}%"></i></span><span>${m+l} / ${n}</span></div>`}).join('');
 }
+/* print one set on a single A4 page: shrink the type until it fits 277mm (A4 minus margins) */
+function printSet(i){
+  if(i==null||i<0||!SETS[i])return toast('인쇄할 세트가 없어요.');
+  const ids=SETS[i],el=$('#printArea'),ja=t=>`<span lang="ja">${t}</span>`;
+  el.innerHTML=`<header><b>${setName(i)}</b><span>일본어 단어왕 · JLPT N2 · ${ids.length}단어</span></header><ol>${ids.map(id=>{const w=W[id];
+    return`<li><div class="pw"><b lang="ja">${esc(w.jp)}</b>${w.f?`<span class="pf" lang="ja">${esc(w.f)}</span>`:''}<span class="pk">${esc(w.kr)}</span></div>${w.ej?`<div class="pe" lang="ja">${exHTML(w)}</div>`:''}${w.ek?`<div class="pek">${esc(w.ek)}</div>`:''}</li>`}).join('')}</ol>`;
+  el.classList.add('measure');
+  const max=277*96/25.4;let fs=11;
+  do{el.style.fontSize=fs+'pt';fs-=.25}while(el.scrollHeight>max&&fs>=5.5);
+  el.classList.remove('measure');
+  setTimeout(()=>window.print(),50);
+}
 function controls(){
   document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===S.ui.mode));
   {const m=$('#modes'),on=m.querySelector('[aria-pressed=true]');if(on&&m.scrollWidth>m.clientWidth)m.scrollLeft=Math.max(0,on.offsetLeft-m.offsetLeft-16-(m.clientWidth-on.offsetWidth)/2)}
   document.querySelectorAll('#seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.scope===S.ui.scope));
-  const on=S.ui.scope==='set';$('#ssel').hidden=!on;
+  const on=S.ui.scope==='set';$('#ssel').hidden=!on;$('#prt').hidden=!(on||S.ui.scope==='today');
   if(S.ui.s>=SETS.length)S.ui.s=0;
   if(on)$('#ssel').innerHTML=SETS.map((ids,i)=>{let m=0,l=0;for(const id of ids){const r=S.r[id];if(r){if(r[0]>=5)m++;else l++}}const tag=isDone(i)?'-완료':m===ids.length?' · 마스터':m+l?` · ${m+l}/${ids.length} 학습`:'';return`<option value="${i}"${i===S.ui.s?' selected':''}>${setName(i)}${tag}</option>`}).join('');
 }
@@ -603,6 +641,7 @@ document.addEventListener('click',e=>{
   else if(a==='next')next();
   else if(a==='dir'){S.ui.dir=v;save();newSession()}
   else if(a==='tile')tap(b.dataset.side,id);
+  else if(a==='print')printSet(S.ui.scope==='set'?S.ui.s:curSet());
   else if(a==='prev')prev();
   else if(a==='fwd')fwd();
   else if(a==='say')say(W[id],b);
