@@ -22,6 +22,7 @@ claude.ai에서 혼자 동작하는 페이지로 다시 만들었다.
 - `scripts/fixes_ex.py` — 예문 수정표 `EX`. 원본 예문이 "한국어 (일본어)" 순서이거나 일본어에 한글이 섞인 줄을 `(일본어 예문, 한국어 해석)`으로 바로잡는다. 키 규칙은 위와 같다.
 - `scripts/fix_xlsx.py` — 원본 엑셀 → 수정본 엑셀.
 - `scripts/ex_xlsx.py` — 예문 수정만 모은 `out/일본어 예문_수정본.xlsx`(원래 예문 / 고친 일본어 예문 / 고친 한국어 해석 / 이유). `EX2`는 해석에 일본어가 섞였던 두 번째 묶음.
+- `scripts/print_sets.js` — 앱의 A4 인쇄 화면을 여러 세트 묶어 PDF 하나로 만든다(앱 서버를 8765에 띄운 뒤 `node scripts/print_sets.js 1 100 "out/인쇄_세트001-100.pdf"`). 지금 `out/`에 세트001-100, 세트101-183 두 묶음이 있다(세트는 183개까지).
 - `.github/workflows/pages.yml` — `app/` 폴더를 GitHub Pages로 배포.
 
 ## 다시 만들기
