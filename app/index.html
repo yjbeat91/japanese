@@ -221,6 +221,9 @@ html:not([data-tab=prog]) #pProg,html:not([data-tab=list]) #pList,html[data-tab=
 }
 /* A4 print sheet: one set (30 words) per page */
 .prt{min-height:40px;padding:6px 14px;font-size:14px}
+.kcur{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.kprt{border:1px solid var(--line);background:var(--card);color:var(--blue);border-radius:8px;padding:2px 8px;font-size:12px;font-weight:700;line-height:1.6}
+.kprt:hover{border-color:var(--blue)}
 #printArea{display:none}
 #printArea.measure{display:block;position:absolute;left:-10000px;top:0;width:190mm;visibility:hidden}
 #printArea,#printArea.measure{color:#000;background:#fff;font-family:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;line-height:1.32}
@@ -271,7 +274,7 @@ html:not([data-tab=prog]) #pProg,html:not([data-tab=list]) #pList,html[data-tab=
     <section class="panel" id="pToday">
       <div class="ringrow">
         <div class="ringbox"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" stroke="var(--soft)"/><circle id="ring" cx="60" cy="60" r="50" stroke="var(--sky)" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16"/></svg><div class="rnum"><b id="tNum">0</b><span id="tGoal">/ 1 세트</span></div></div>
-        <dl class="kv"><div><dt>지금 세트</dt><dd id="kCur">-</dd></div><div><dt>완료한 세트</dt><dd id="kDone">0</dd></div><div><dt>마스터</dt><dd id="kMas">0</dd></div><div><dt>학습한 단어</dt><dd id="kSeen">0</dd></div></dl>
+        <dl class="kv"><div><dt>지금 세트</dt><dd class="kcur"><span id="kCur">-</span><button class="kprt" id="kPrt" data-act="printcur" title="지금 세트 A4 인쇄" aria-label="지금 세트 A4 인쇄">인쇄</button></dd></div><div><dt>완료한 세트</dt><dd id="kDone">0</dd></div><div><dt>마스터</dt><dd id="kMas">0</dd></div><div><dt>학습한 단어</dt><dd id="kSeen">0</dd></div></dl>
       </div>
       <div class="week" id="week"></div>
       <button class="btn pri wide" data-act="today">오늘의 학습 시작</button>
@@ -589,7 +592,7 @@ function refresh(){
   $('#ring').style.strokeDashoffset=314.16*(1-Math.min(1,done/goal));
   let mas=0,seen=0,wr=0;for(const k in S.r){const r=S.r[k];seen++;if(r[0]>=5)mas++;if(r[3])wr++}
   const c=curSet(),dk=Object.keys(S.sd).map(Number).filter(i=>i<SETS.length).sort((a,b)=>a-b);
-  $('#kCur').textContent=c<0?'모두 완료':setName(c);$('#kDone').textContent=`${dk.length} / ${SETS.length}`;
+  $('#kCur').textContent=c<0?'모두 완료':setName(c);$('#kPrt').hidden=c<0;$('#kDone').textContent=`${dk.length} / ${SETS.length}`;
   $('#sline').textContent=dk.length?`${SETS.length}개 세트 중 ${dk.length}개 완료 · 오늘의 학습은 ${c<0?'모두 끝났어요':setName(c)+'부터'}`:`오늘의 학습은 ${setName(0)}부터 차례로 30개씩 진행돼요. 끝낸 세트가 여기에 쌓여요.`;
   $('#sdone').innerHTML=dk.map(i=>`<span title="${new Date(S.sd[i]*864e5).toISOString().slice(0,10)} 완료">${setName(i)}-완료</span>`).join('');
   $('#kMas').textContent=mas;$('#kSeen').textContent=seen;
@@ -651,6 +654,7 @@ document.addEventListener('click',e=>{
   else if(a==='dir'){S.ui.dir=v;save();newSession()}
   else if(a==='tile')tap(b.dataset.side,id);
   else if(a==='print')printSet(S.ui.scope==='set'?S.ui.s:curSet());
+  else if(a==='printcur')printSet(curSet());
   else if(a==='prev')prev();
   else if(a==='fwd')fwd();
   else if(a==='say')say(W[id],b);
